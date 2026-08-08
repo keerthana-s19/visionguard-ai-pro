@@ -1,0 +1,18 @@
+# Python Bytecode
+__pycache__/
+*.pyc
+
+# YOLO Weights (Downloaded automatically on first run)
+*.pt
+
+# Media Outputs & Evidence Logs
+screenshots/*.jpg
+recordings/*.avi
+recordings/*.mp4
+logs/*.csv
+
+# Virtual Environments & IDEs
+.venv/
+venv/
+.vscode/
+.idea/

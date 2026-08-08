@@ -1,0 +1,190 @@
+import cv2
+from ultralytics import YOLO
+from datetime import datetime
+import os
+
+# ==========================================
+# Load YOLOv8 Model
+# ==========================================
+model = YOLO("yolov8n.pt")
+
+# ==========================================
+# Open Webcam
+# ==========================================
+cap = cv2.VideoCapture(0)
+
+if not cap.isOpened():
+    print("❌ Error: Cannot open webcam")
+    exit()
+
+# ==========================================
+# Create folders
+# ==========================================
+os.makedirs("screenshots", exist_ok=True)
+os.makedirs("recordings", exist_ok=True)
+
+# ==========================================
+# Video Recording Variables
+# ==========================================
+recording = False
+video_writer = None
+
+frame_width = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH))
+frame_height = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
+fps = 20
+
+print("====================================")
+print(" VisionGuard AI Started Successfully")
+print("====================================")
+print("Press S -> Save Screenshot")
+print("Press R -> Start/Stop Recording")
+print("Press Q -> Quit")
+print("====================================")
+
+while True:
+
+    # Read frame
+    ret, frame = cap.read()
+
+    if not ret:
+        print("Failed to capture frame")
+        break
+
+    # ==========================================
+    # Object Detection
+    # ==========================================
+    results = model(frame, verbose=False)
+
+    # Draw detections
+    display_frame = results[0].plot()
+
+    # ==========================================
+    # Date and Time
+    # ==========================================
+    now = datetime.now()
+
+    current_date = now.strftime("%d-%m-%Y")
+    current_time = now.strftime("%I:%M:%S %p")
+
+    # Black background
+    cv2.rectangle(display_frame, (5, 5), (350, 75), (0, 0, 0), -1)
+
+    # Date
+    cv2.putText(
+        display_frame,
+        f"Date : {current_date}",
+        (10, 30),
+        cv2.FONT_HERSHEY_SIMPLEX,
+        0.7,
+        (255, 255, 255),
+        2
+    )
+
+    # Time
+    cv2.putText(
+        display_frame,
+        f"Time : {current_time}",
+        (10, 60),
+        cv2.FONT_HERSHEY_SIMPLEX,
+        0.7,
+        (255, 255, 255),
+        2
+    )
+
+    # ==========================================
+    # REC Indicator
+    # ==========================================
+    if recording:
+        cv2.putText(
+            display_frame,
+            "REC",
+            (520, 30),
+            cv2.FONT_HERSHEY_SIMPLEX,
+            1,
+            (0, 0, 255),
+            3
+        )
+
+    # ==========================================
+    # Show Webcam
+    # ==========================================
+    cv2.imshow("VisionGuard AI", display_frame)
+
+    # ==========================================
+    # Save Video Frame
+    # ==========================================
+    if recording and video_writer is not None:
+        video_writer.write(display_frame)
+
+    # ==========================================
+    # Keyboard Input
+    # ==========================================
+    key = cv2.waitKey(1) & 0xFF
+
+    # ==========================================
+    # Screenshot
+    # ==========================================
+    if key == ord("s"):
+
+        filename = datetime.now().strftime(
+            "screenshot_%Y-%m-%d_%H-%M-%S.jpg"
+        )
+
+        filepath = os.path.join("screenshots", filename)
+
+        if cv2.imwrite(filepath, display_frame):
+            print(f"✅ Screenshot Saved: {filepath}")
+        else:
+            print("❌ Failed to save screenshot")
+
+    # ==========================================
+    # Start / Stop Recording
+    # ==========================================
+    if key == ord("r"):
+
+        if not recording:
+
+            filename = datetime.now().strftime(
+                "recording_%Y-%m-%d_%H-%M-%S.mp4"
+            )
+
+            filepath = os.path.join("recordings", filename)
+
+            fourcc = cv2.VideoWriter_fourcc(*"mp4v")
+
+            video_writer = cv2.VideoWriter(
+                filepath,
+                fourcc,
+                fps,
+                (frame_width, frame_height)
+            )
+
+            recording = True
+            print("🎥 Recording Started")
+
+        else:
+
+            recording = False
+
+            if video_writer is not None:
+                video_writer.release()
+                video_writer = None
+
+            print("✅ Recording Saved")
+
+    # ==========================================
+    # Quit
+    # ==========================================
+    if key == ord("q"):
+        break
+
+# ==========================================
+# Cleanup
+# ==========================================
+if video_writer is not None:
+    video_writer.release()
+
+cap.release()
+cv2.destroyAllWindows()
+
+print("VisionGuard AI Closed Successfully!")
